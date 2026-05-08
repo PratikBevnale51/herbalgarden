@@ -1,0 +1,21 @@
+{
+  "name": "herbalgarden-backend",
+  "version": "1.0.0",
+  "description": "Backend API for Digital Herbal Garden",
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'No build step required for serverless functions'",
+    "lint": "eslint api/"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "vercel": "^37.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

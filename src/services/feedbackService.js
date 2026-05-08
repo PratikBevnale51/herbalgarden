@@ -1,58 +1,21 @@
-import { supabase } from '../lib/supabase'
+import API from '../api/axios'
 
 export const feedbackService = {
-  // Get all feedback (with user info)
+  // Get all feedback
   async getFeedback() {
-    const { data, error } = await supabase
-      .from('feedback')
-      .select(`
-        *,
-        profiles:user_id (
-          name,
-          email
-        )
-      `)
-      .order('created_at', { ascending: false })
-
-    if (error) throw error
-    
-    // Transform to include user_name for backward compatibility
-    return data.map(item => ({
-      ...item,
-      user_name: item.profiles?.name || 'Anonymous'
-    }))
+    const response = await API.get('/feedback')
+    return response.data
   },
 
   // Submit feedback (authenticated users only)
   async submitFeedback({ rating, message }) {
-    const { data: { user } } = await supabase.auth.getUser()
-    
-    if (!user) {
-      throw new Error('You must be logged in to submit feedback')
-    }
-
-    const { data, error } = await supabase
-      .from('feedback')
-      .insert([{
-        user_id: user.id,
-        rating,
-        message
-      }])
-      .select()
-      .single()
-
-    if (error) throw error
-    return data
+    const response = await API.post('/feedback', { rating, message })
+    return response.data
   },
 
   // Delete feedback (admin only)
   async deleteFeedback(id) {
-    const { error } = await supabase
-      .from('feedback')
-      .delete()
-      .eq('id', id)
-
-    if (error) throw error
-    return true
+    const response = await API.delete(`/feedback/${id}`)
+    return response.data
   }
 }
