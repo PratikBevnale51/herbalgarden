@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import API from '../api/axios';
+import { remediesService } from '../services/remediesService';
 
 const categories = [
   { key: 'cold', label: '🤧 Cold & Cough' },
@@ -17,10 +17,18 @@ export default function Remedies() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
-    API.get('/remedies', { params: { category: activeCategory } })
-      .then(res => { setRemedies(res.data); setLoading(false); })
-      .catch(() => setLoading(false));
+    const fetchRemedies = async () => {
+      setLoading(true);
+      try {
+        const data = await remediesService.getRemedies({ category: activeCategory });
+        setRemedies(data);
+      } catch (err) {
+        console.error('Error fetching remedies:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchRemedies();
   }, [activeCategory]);
 
   return (

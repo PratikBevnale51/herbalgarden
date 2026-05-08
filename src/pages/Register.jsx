@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import API from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 
 export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', mobile: '', password: '' });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const { register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -14,11 +15,11 @@ export default function Register() {
     setError(''); setSuccess('');
     setLoading(true);
     try {
-      await API.post('/auth/register', form);
-      setSuccess('Registration successful! Redirecting to login...');
-      setTimeout(() => navigate('/login'), 1500);
+      await register(form);
+      setSuccess('Registration successful! Please check your email to verify your account, then login.');
+      setTimeout(() => navigate('/login'), 3000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      setError(err.message || 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -41,13 +42,14 @@ export default function Register() {
             { label: 'Full Name', key: 'name', type: 'text', placeholder: 'Enter your name' },
             { label: 'Email', key: 'email', type: 'email', placeholder: 'Enter your email' },
             { label: 'Mobile Number', key: 'mobile', type: 'tel', placeholder: 'Enter your mobile number' },
-            { label: 'Password', key: 'password', type: 'password', placeholder: 'Create a password' },
+            { label: 'Password', key: 'password', type: 'password', placeholder: 'Create a password (min 6 characters)' },
           ].map(f => (
             <div key={f.key}>
               <label className="block text-sm font-medium text-gray-700 mb-1">{f.label}</label>
               <input className="input" type={f.type} placeholder={f.placeholder}
                 value={form[f.key]} onChange={e => setForm({ ...form, [f.key]: e.target.value })}
-                required={f.key !== 'mobile'} />
+                required={f.key !== 'mobile'} 
+                minLength={f.key === 'password' ? 6 : undefined} />
             </div>
           ))}
           <button type="submit" disabled={loading}

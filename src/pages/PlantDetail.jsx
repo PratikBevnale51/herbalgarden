@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import API from '../api/axios';
+import { plantsService } from '../services/plantsService';
 
 export default function PlantDetail() {
   const { id } = useParams();
@@ -8,20 +8,33 @@ export default function PlantDetail() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    API.get(`/plants/${id}`).then(res => { setPlant(res.data); setLoading(false); })
-      .catch(() => setLoading(false));
+    const fetchPlant = async () => {
+      try {
+        const data = await plantsService.getPlantById(id);
+        setPlant(data);
+      } catch (err) {
+        console.error('Error fetching plant:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchPlant();
   }, [id]);
 
   if (loading) return <div className="text-center py-20 text-herb-600">Loading...</div>;
   if (!plant) return <div className="text-center py-20 text-gray-400">Plant not found.</div>;
 
+  const imageUrl = plant.image 
+    ? (plant.image.startsWith('http') ? plant.image : `/images/plants/${plant.image}`)
+    : null;
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
-      <Link to="/plants" className="text-herb-600 text-sm hover:underline mb-6 inline-block">← Back to Plants</Link>
+      <Link to="/plants" className="text-herb-600 text-sm hover:underline mb-6 inline-block">&larr; Back to Plants</Link>
       <div className="card overflow-hidden">
         <div className="h-72 bg-herb-50 flex items-center justify-center overflow-hidden">
-          {plant.image ? (
-            <img src={`http://localhost:5001/uploads/${plant.image}`}
+          {imageUrl ? (
+            <img src={imageUrl}
               alt={plant.name} className="w-full h-full object-cover" />
           ) : <span className="text-8xl">🌿</span>}
         </div>

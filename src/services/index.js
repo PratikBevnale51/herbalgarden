@@ -1,0 +1,6 @@
+export { authService } from './authService'
+export { plantsService } from './plantsService'
+export { remediesService } from './remediesService'
+export { doctorsService } from './doctorsService'
+export { feedbackService } from './feedbackService'
+export { contactService } from './contactService'

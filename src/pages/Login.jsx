@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import API from '../api/axios';
 
 export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -15,11 +14,10 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const res = await API.post('/auth/login', form);
-      login(res.data.user, res.data.token);
-      navigate(res.data.user.role === 'admin' ? '/admin' : '/');
+      const result = await login(form.email, form.password);
+      navigate(result.user.role === 'admin' ? '/admin' : '/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      setError(err.message || 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -54,7 +52,7 @@ export default function Login() {
         </form>
 
         <p className="text-center text-sm text-gray-500 mt-6">
-          Don't have an account? <Link to="/register" className="text-herb-600 font-medium hover:underline">Register</Link>
+          Don&apos;t have an account? <Link to="/register" className="text-herb-600 font-medium hover:underline">Register</Link>
         </p>
       </div>
     </div>

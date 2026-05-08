@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
-import API from '../api/axios';
+import { feedbackService } from '../services/feedbackService';
 
 export default function Feedback() {
   const { user } = useAuth();
@@ -9,15 +9,22 @@ export default function Feedback() {
   const [hover, setHover] = useState(0);
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!rating) return alert('Please select a rating');
+    setLoading(true);
     try {
-      await API.post('/feedback', { rating, message });
+      await feedbackService.submitFeedback({ rating, message });
       setStatus('success');
       setRating(0); setMessage('');
-    } catch { setStatus('error'); }
+    } catch (err) {
+      console.error('Error submitting feedback:', err);
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (!user) return (
@@ -60,7 +67,9 @@ export default function Feedback() {
           <textarea className="input h-32 resize-none text-left" placeholder="Write your feedback here..."
             value={message} onChange={e => setMessage(e.target.value)} required />
 
-          <button type="submit" className="btn-primary w-full py-3">Submit Feedback</button>
+          <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+            {loading ? 'Submitting...' : 'Submit Feedback'}
+          </button>
         </form>
       </div>
     </div>

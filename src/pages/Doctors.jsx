@@ -1,22 +1,38 @@
 import { useState, useEffect } from 'react';
-import API from '../api/axios';
+import { doctorsService } from '../services/doctorsService';
+import { contactService } from '../services/contactService';
 
 export default function Doctors() {
   const [doctors, setDoctors] = useState([]);
   const [form, setForm] = useState({ name: '', email: '', message: '' });
   const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    API.get('/doctors').then(res => setDoctors(res.data)).catch(console.error);
+    const fetchDoctors = async () => {
+      try {
+        const data = await doctorsService.getDoctors();
+        setDoctors(data);
+      } catch (err) {
+        console.error('Error fetching doctors:', err);
+      }
+    };
+    fetchDoctors();
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
     try {
-      await API.post('/contact', form);
+      await contactService.sendMessage(form);
       setStatus('success');
       setForm({ name: '', email: '', message: '' });
-    } catch { setStatus('error'); }
+    } catch (err) {
+      console.error('Error sending message:', err);
+      setStatus('error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -52,7 +68,9 @@ export default function Doctors() {
             onChange={e => setForm({ ...form, email: e.target.value })} required />
           <textarea className="input h-28 resize-none" placeholder="Your Message" value={form.message}
             onChange={e => setForm({ ...form, message: e.target.value })} required />
-          <button type="submit" className="btn-primary w-full py-3">Send Message</button>
+          <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+            {loading ? 'Sending...' : 'Send Message'}
+          </button>
         </form>
       </div>
     </div>

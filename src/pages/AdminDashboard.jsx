@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import API from '../api/axios';
+import { plantsService } from '../services/plantsService';
+import { feedbackService } from '../services/feedbackService';
 
 export default function AdminDashboard() {
   const [plants, setPlants] = useState([]);
@@ -8,31 +9,62 @@ export default function AdminDashboard() {
   const [form, setForm] = useState({ name: '', scientific_name: '', description: '', usage: '', benefits: '', category: 'Immunity' });
   const [image, setImage] = useState(null);
   const [status, setStatus] = useState('');
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    API.get('/plants').then(res => setPlants(res.data));
-    API.get('/feedback').then(res => setFeedback(res.data));
+    const fetchData = async () => {
+      try {
+        const [plantsData, feedbackData] = await Promise.all([
+          plantsService.getPlants(),
+          feedbackService.getFeedback()
+        ]);
+        setPlants(plantsData);
+        setFeedback(feedbackData);
+      } catch (err) {
+        console.error('Error fetching data:', err);
+      }
+    };
+    fetchData();
   }, []);
 
   const handleAddPlant = async (e) => {
     e.preventDefault();
-    const data = new FormData();
-    Object.entries(form).forEach(([k, v]) => data.append(k, v));
-    if (image) data.append('image', image);
+    setLoading(true);
     try {
-      await API.post('/plants', data, { headers: { 'Content-Type': 'multipart/form-data' } });
+      let imageUrl = null;
+      
+      // Upload image if provided
+      if (image) {
+        imageUrl = await plantsService.uploadImage(image);
+      }
+      
+      await plantsService.createPlant({
+        ...form,
+        image: imageUrl
+      });
+      
       setStatus('Plant added successfully!');
-      const res = await API.get('/plants');
-      setPlants(res.data);
+      const newPlants = await plantsService.getPlants();
+      setPlants(newPlants);
       setForm({ name: '', scientific_name: '', description: '', usage: '', benefits: '', category: 'Immunity' });
       setImage(null);
-    } catch { setStatus('Failed to add plant.'); }
+    } catch (err) {
+      console.error('Error adding plant:', err);
+      setStatus('Failed to add plant. ' + (err.message || ''));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDelete = async (id) => {
     if (!confirm('Delete this plant?')) return;
-    await API.delete(`/plants/${id}`);
-    setPlants(plants.filter(p => p.id !== id));
+    try {
+      await plantsService.deletePlant(id);
+      setPlants(plants.filter(p => p.id !== id));
+    } catch (err) {
+      console.error('Error deleting plant:', err);
+      alert('Failed to delete plant');
+    }
   };
 
   return (
@@ -55,7 +87,7 @@ export default function AdminDashboard() {
           {/* Add Plant Form */}
           <div className="card p-6">
             <h2 className="font-semibold text-gray-800 mb-4">Add New Plant</h2>
-            {status && <div className="text-sm text-herb-600 bg-herb-50 px-3 py-2 rounded mb-4">{status}</div>}
+            {status && <div className={`text-sm px-3 py-2 rounded mb-4 ${status.includes('success') ? 'text-herb-600 bg-herb-50' : 'text-red-600 bg-red-50'}`}>{status}</div>}
             <form onSubmit={handleAddPlant} className="space-y-3">
               {[
                 { key: 'name', placeholder: 'Plant Name' },
@@ -76,7 +108,9 @@ export default function AdminDashboard() {
               </select>
               <input type="file" accept="image/*" className="text-sm text-gray-500"
                 onChange={e => setImage(e.target.files[0])} />
-              <button type="submit" className="btn-primary w-full">Add Plant</button>
+              <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-60">
+                {loading ? 'Adding...' : 'Add Plant'}
+              </button>
             </form>
           </div>
 
@@ -101,16 +135,20 @@ export default function AdminDashboard() {
 
       {activeTab === 'feedback' && (
         <div className="grid gap-4">
-          {feedback.map(f => (
-            <div key={f.id} className="card p-5">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-gray-800">{f.user_name || 'Anonymous'}</span>
-                <span className="text-yellow-400">{'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}</span>
+          {feedback.length === 0 ? (
+            <div className="text-center py-10 text-gray-400">No feedback yet.</div>
+          ) : (
+            feedback.map(f => (
+              <div key={f.id} className="card p-5">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-medium text-gray-800">{f.user_name || 'Anonymous'}</span>
+                  <span className="text-yellow-400">{'★'.repeat(f.rating)}{'☆'.repeat(5 - f.rating)}</span>
+                </div>
+                <p className="text-gray-600 text-sm">{f.message}</p>
+                <p className="text-gray-400 text-xs mt-2">{new Date(f.created_at).toLocaleDateString()}</p>
               </div>
-              <p className="text-gray-600 text-sm">{f.message}</p>
-              <p className="text-gray-400 text-xs mt-2">{new Date(f.created_at).toLocaleDateString()}</p>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       )}
     </div>

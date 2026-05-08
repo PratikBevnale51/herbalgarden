@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import API from '../api/axios';
+import { plantsService } from '../services/plantsService';
 
 const categories = ['All', 'Immunity', 'Stress', 'Skin', 'Digestion', 'Heart'];
 
@@ -14,13 +14,13 @@ export default function Plants() {
     const fetchPlants = async () => {
       setLoading(true);
       try {
-        const params = {};
-        if (category !== 'All') params.category = category;
-        if (search) params.search = search;
-        const res = await API.get('/plants', { params });
-        setPlants(res.data);
+        const data = await plantsService.getPlants({ 
+          category: category !== 'All' ? category : undefined, 
+          search: search || undefined 
+        });
+        setPlants(data);
       } catch (err) {
-        console.error(err);
+        console.error('Error fetching plants:', err);
       } finally {
         setLoading(false);
       }
@@ -64,7 +64,7 @@ export default function Plants() {
             <Link to={`/plants/${plant.id}`} key={plant.id} className="card group">
               <div className="h-48 bg-herb-50 flex items-center justify-center overflow-hidden">
                 {plant.image ? (
-                  <img src={`http://localhost:5001/uploads/${plant.image}`}
+                  <img src={plant.image.startsWith('http') ? plant.image : `/images/plants/${plant.image}`}
                     alt={plant.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                 ) : (
                   <span className="text-6xl">🌿</span>
